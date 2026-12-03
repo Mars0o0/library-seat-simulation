@@ -651,8 +651,11 @@ def cached_many(model_name, lam, dur, n_runs, seed, seats, hours, patience):
     return run_many(run_abm, lam, dur, n_runs, seed, seats=seats, hours=hours, max_patience=patience)
 
 
+FRAMES_VERSION = 3   # bump when run_abm_frames changes, so Streamlit drops stale cached frames
+
+
 @st.cache_data(show_spinner=False)
-def cached_frames(lam, dur, seats, hours, patience, seed):
+def cached_frames(lam, dur, seats, hours, patience, seed, version=FRAMES_VERSION):
     return run_abm_frames(lam, dur, seats=seats, hours=hours, max_patience=patience, seed=seed)
 
 
