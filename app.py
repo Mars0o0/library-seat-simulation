@@ -410,6 +410,225 @@ def scene_height(seats, cols=10):
     return 26 + math.ceil(seats / cols) * 82 + 16 + 70 + 330
 
 
+HALL_HTML = r"""<div class="lh">
+<style>
+.lh{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f1f5f9;color:#0f172a;border-radius:14px;padding:12px;box-sizing:border-box;max-width:1040px;border:1px solid #e2e8f0}
+.lh *{box-sizing:border-box}
+.lh .hdr{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(90deg,#2563eb,#7c3aed);color:#fff;border-radius:12px;padding:12px 18px}
+.lh .h1{font-weight:800;font-size:17px}.lh .h2{font-size:12px;opacity:.85;margin-top:2px}
+.lh .clk{background:rgba(255,255,255,.18);border-radius:999px;padding:6px 16px;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
+.lh .prog{height:4px;background:#dbeafe;border-radius:2px;margin:8px 0 10px;overflow:hidden}.lh .prog i{display:block;height:100%;width:0;background:#3b82f6}
+.lh .cards{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:10px}
+.lh .card{border-radius:10px;color:#fff;padding:9px 6px;text-align:center;transition:background .4s}
+.lh .card b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.lh .card small{font-size:10.5px;opacity:.92}
+.lh .c-occ{background:linear-gradient(135deg,#16a34a,#22c55e)}.lh .c-occ.full{background:linear-gradient(135deg,#dc2626,#ef4444)}
+.lh .c-arr{background:linear-gradient(135deg,#2563eb,#3b82f6)}.lh .c-wait{background:linear-gradient(135deg,#ea580c,#f59e0b)}
+.lh .c-srv{background:linear-gradient(135deg,#0d9488,#14b8a6)}.lh .c-lost{background:linear-gradient(135deg,#7c3aed,#a855f7)}
+.lh .c-util{background:linear-gradient(135deg,#1d4ed8,#6366f1)}
+.lh .main{display:grid;grid-template-columns:1fr 250px;gap:10px}
+@media(max-width:760px){.lh .main{grid-template-columns:1fr}.lh .cards{grid-template-columns:repeat(3,1fr)}}
+.lh .viewport{width:100%;overflow:hidden;position:relative;background:#e2e8f0;border-radius:10px}
+.lh .fit{transform-origin:0 0;position:relative}
+.lh .persp{perspective:1000px;position:relative}
+.lh .floor{position:absolute;left:0;top:0;transform:rotateX(14deg);transform-origin:50% 100%;border-radius:8px;overflow:visible;
+background:repeating-linear-gradient(90deg,rgba(0,0,0,.07) 0 2px,transparent 2px 70px),linear-gradient(180deg,#d9a566,#c58b4e);box-shadow:0 14px 30px rgba(0,0,0,.25);--dur:500ms}
+.lh .shelf{position:absolute;left:0;right:0;top:0;height:40px;background:#3f2a1b;border-radius:8px 8px 0 0;display:flex;align-items:flex-end;gap:3px;padding:0 10px 5px;overflow:hidden}
+.lh .shelf i{display:block;width:12px;border-radius:2px 2px 0 0}
+.lh .desk{position:absolute;width:96px;height:30px;background:#fff;border-radius:8px;box-shadow:0 3px 6px rgba(0,0,0,.25);z-index:6;border-bottom:3px solid #cbd5e1;transition:border-color .4s}
+.lh .desk .lbl{position:absolute;left:0;right:0;top:3px;text-align:center;font-size:9.5px;font-weight:700;color:#64748b}
+.lh .desk .tb{position:absolute;left:8px;right:8px;bottom:4px;height:4px;border-radius:2px;background:#e2e8f0;overflow:hidden}
+.lh .desk .tb i{display:block;height:100%;width:0;transition:width .4s linear}
+.lh .desk.pop{animation:pop .45s ease-out}
+@keyframes pop{0%{transform:scale(.92)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
+.lh .mat{position:absolute;bottom:4px;width:110px;left:305px;height:18px;border-radius:6px;background:#7f1d1d;color:#fecaca;font-size:9px;letter-spacing:2px;text-align:center;line-height:18px;z-index:1}
+.lh .stu{position:absolute;left:0;top:0;width:26px;height:34px;z-index:5;opacity:0;transition:transform var(--dur) cubic-bezier(.4,0,.2,1),opacity var(--dur) ease}
+.lh .stu .body{position:relative;width:26px;height:34px}
+.lh .stu .head{position:absolute;top:0;left:7px;width:12px;height:12px;border-radius:50%;background:#fde0c2;display:block;border:1px solid rgba(0,0,0,.15)}
+.lh .stu .torso{position:absolute;bottom:0;left:2px;width:22px;height:20px;border-radius:11px 11px 4px 4px;background:var(--c);display:block}
+.lh .stu.mad .torso{background:#ef4444}
+.lh .stu.walk .body{animation:bob .32s infinite ease-in-out}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.lh .badge{position:absolute;top:-20px;left:-8px;background:#ef4444;color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:8px;white-space:nowrap}
+.lh .events{background:#fff;border-radius:10px;border:1px solid #e2e8f0;display:flex;flex-direction:column;min-height:240px;max-height:var(--evh,420px)}
+.lh .ev-h{font-weight:700;font-size:13px;padding:10px 12px;border-bottom:1px solid #e2e8f0}
+.lh .ev-list{overflow-y:auto;padding:6px 8px;flex:1}
+.lh .ev{display:flex;gap:6px;align-items:flex-start;font-size:11px;padding:4px 6px;border-radius:6px;margin-bottom:3px;background:#f8fafc}
+@keyframes fade{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.lh .ev .tm{color:#94a3b8;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lh .ev .dot{width:8px;height:8px;border-radius:50%;margin-top:3px;flex:none}
+.lh .d-seat{background:#22c55e}.lh .d-fin{background:#3b82f6}.lh .d-q{background:#f59e0b}.lh .d-lost{background:#ef4444}
+.lh .queue{background:#0f172a;border-radius:10px;margin-top:10px;padding:10px 14px;color:#e2e8f0}
+.lh .q-h{font-weight:700;font-size:13px;margin-bottom:8px}
+.lh .q-body{display:flex;gap:10px;align-items:flex-start;min-height:48px;flex-wrap:wrap}
+.lh .q-empty{font-size:12px;color:#94a3b8;align-self:center}
+.lh .chip{width:42px;text-align:center;animation:pop .45s ease-out}
+.lh .chip .av{width:34px;height:34px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:#0f172a;background:var(--c);border:2px solid #fff}
+.lh .chip .pb{display:block;height:4px;border-radius:2px;background:#334155;margin-top:4px;overflow:hidden}.lh .chip .pb u{display:block;height:100%}
+.lh .controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#475569}
+.lh .btn{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:7px 14px;font-weight:600;cursor:pointer;font-size:13px}
+.lh .btn.alt{background:#e2e8f0;color:#0f172a}.lh .scrub{flex:1;min-width:140px}
+.lh select{border:1px solid #cbd5e1;border-radius:6px;padding:3px 6px;background:#fff}
+</style>
+<div class="hdr"><div><div class="h1">📚 Library Study Seat Simulation</div><div class="h2">__LABEL__ · __SEATS__ seats · live</div></div><div class="clk">🕒 <span class="v-clk">10:00 AM</span></div></div>
+<div class="prog"><i></i></div>
+<div class="cards">
+<div class="card c-occ"><b class="v-occ">0/0</b><small class="l-occ">Occupied seats</small></div>
+<div class="card c-arr"><b class="v-arr">0</b><small>Arrived</small></div>
+<div class="card c-wait"><b class="v-wait">0</b><small>Waiting</small></div>
+<div class="card c-srv"><b class="v-srv">0</b><small>Served</small></div>
+<div class="card c-lost"><b class="v-lost">0</b><small>Left without a seat</small></div>
+<div class="card c-util"><b class="v-util">0%</b><small>Utilization</small></div>
+</div>
+<div class="main">
+<div class="viewport"><div class="fit"><div class="persp"><div class="floor"></div></div></div></div>
+<div class="events"><div class="ev-h">🗒 Live Events</div><div class="ev-list"></div></div>
+</div>
+<div class="queue"><div class="q-h">🧍 Waiting Queue</div><div class="q-body"></div></div>
+<div class="controls">
+<button class="btn play">⏸ Pause</button><button class="btn alt restart">⟲ Restart</button>
+<input type="range" class="scrub" min="0" max="0" value="0">
+<label>Speed <input type="range" class="fps" min="1" max="20" value="8" style="width:90px"></label>
+<label>Min per frame <select class="per"><option>1</option><option selected>2</option><option>5</option><option>10</option></select></label>
+</div>
+<script>
+(function(){
+var root=document.currentScript.parentElement;
+function $(s){return root.querySelector(s);}
+var F=__DATA__, SEATS=__SEATS__, START=__START__, n=F.length;
+var COLS=6,DW=96,PX=112,PY=60,FW=720,rows=Math.ceil(SEATS/COLS),X0=Math.round((FW-((COLS-1)*PX+DW))/2),Y0=72,FH=Y0+rows*PY+34;
+var ENT=[FW/2-13,FH-30], step=n>1?(F[1].t-F[0].t):1;
+var fit=$('.fit'),floor=$('.floor'),viewport=$('.viewport'),persp=$('.persp');
+fit.style.width=FW+'px';fit.style.height=FH+'px';persp.style.width=FW+'px';persp.style.height=FH+'px';floor.style.width=FW+'px';floor.style.height=FH+'px';
+var durMs=500,k=0,playing=false,timer=null;
+function mk(cls,css,html){var d=document.createElement('div');d.className=cls;for(var p in css)d.style[p]=css[p];if(html)d.innerHTML=html;floor.appendChild(d);return d;}
+function seatXY(i){return [X0+(i%COLS)*PX, Y0+Math.floor(i/COLS)*PY];}
+var shelf=mk('shelf',{}),cols=['#ef4444','#3b82f6','#f59e0b','#10b981','#a855f7','#ec4899','#14b8a6','#f97316'],sh='';
+for(var b=0;b<58;b++){sh+='<i style="height:'+(16+(b*7)%20)+'px;background:'+cols[(b*5)%cols.length]+'"></i>';}
+shelf.innerHTML=sh;
+mk('mat',{},'ENTRANCE');
+var desks=[];
+for(var i=0;i<SEATS;i++){var p=seatXY(i);var d=mk('desk',{left:p[0]+'px',top:p[1]+'px'},'<div class="lbl">S'+(i+1)+'</div><div class="tb"><i></i></div>');desks.push({d:d,bar:d.querySelector('i'),occ:false});}
+function fmt(t){var tot=START+Math.round(t),h=Math.floor(tot/60)%24,m=tot%60,ap=h>=12?'PM':'AM',h12=h%12===0?12:h%12;return h12+':'+(m<10?'0':'')+m+' '+ap;}
+/* ---- events log, precomputed from frame-to-frame changes ---- */
+var EV=[],prevS=new Map(),prevQ=new Map(),arrT={};
+F.forEach(function(f,i){
+  var curS=new Map(f.s.map(function(a){return [a[0],a[1]];})),curQ=new Map(f.q.map(function(a){return [a[0],a[1]];}));
+  curS.forEach(function(seat,id){if(!prevS.has(id)){
+    if(prevQ.has(id))EV.push({i:i,t:f.t,c:'seat',x:'Student #'+(id+1)+' got seat S'+(seat+1)+' after waiting '+Math.max(0,Math.round(f.t-arrT[id]))+' min'});
+    else EV.push({i:i,t:f.t,c:'seat',x:'Student #'+(id+1)+' arrived and took seat S'+(seat+1)});}});
+  curQ.forEach(function(w,id){if(!prevQ.has(id)&&!curS.has(id)){arrT[id]=f.t;EV.push({i:i,t:f.t,c:'q',x:'Library full: Student #'+(id+1)+' joined the waiting line'});}});
+  prevS.forEach(function(seat,id){if(!curS.has(id))EV.push({i:i,t:f.t,c:'fin',x:'Student #'+(id+1)+' finished and left seat S'+(seat+1)});});
+  prevQ.forEach(function(w,id){if(!curQ.has(id)&&!curS.has(id))EV.push({i:i,t:f.t,c:'lost',x:'Student #'+(id+1)+' gave up waiting'});});
+  if(f.rej>0)EV.push({i:i,t:f.t,c:'lost',x:f.rej+' student'+(f.rej>1?'s':'')+' turned away: library full'});
+  prevS=curS;prevQ=curQ;
+});
+/* ---- students ---- */
+var students=new Map();
+function hue(id){return ((((id*47+20)%360)+360)%360);}
+function makeStudent(id){var e=document.createElement('div');e.className='stu';e.style.setProperty('--c','hsl('+hue(id)+' 65% 58%)');
+  e.innerHTML='<div class="body"><b class="head"></b><b class="torso"></b></div>';floor.appendChild(e);return e;}
+function setPos(e,x,y){e.style.transform='translate('+x+'px,'+y+'px)';}
+function place(id,x,y,animate){
+  var st=students.get(id);
+  if(!st){var e0=makeStudent(id);st={e:e0,x:null,y:null,wt:null};students.set(id,st);
+    if(animate){e0.style.transition='none';setPos(e0,ENT[0],ENT[1]);e0.style.opacity=0;void e0.offsetWidth;e0.style.transition='';}}
+  var e=st.e,moved=(st.x!==x||st.y!==y);
+  e.style.transitionDelay=animate?'120ms':'0ms';
+  if(animate&&moved){e.classList.add('walk');clearTimeout(st.wt);st.wt=setTimeout(function(){e.classList.remove('walk');},durMs+300);}
+  setPos(e,x,y);e.style.opacity=1;st.x=x;st.y=y;
+}
+function leave(id,st,animate){
+  students.delete(id);var e=st.e;
+  if(!animate){e.remove();return;}
+  e.style.transition='transform '+durMs+'ms cubic-bezier(.4,0,.2,1),opacity '+(durMs*0.5)+'ms ease '+(durMs*0.5)+'ms';e.style.transitionDelay='0ms';
+  e.classList.add('walk');setPos(e,ENT[0],ENT[1]);e.style.opacity=0;
+  setTimeout(function(){e.remove();},durMs+700);
+}
+function ghost(cnt){
+  for(var i=0;i<Math.min(cnt,3);i++){(function(i){
+    var e=makeStudent(Math.floor(Math.random()*1e5));e.classList.add('mad');
+    e.insertAdjacentHTML('beforeend','<span class="badge">Full!</span>');
+    e.style.transition='none';setPos(e,ENT[0]+i*30-30,ENT[1]);e.style.opacity=0;void e.offsetWidth;e.style.transition='';
+    setTimeout(function(){e.classList.add('walk');e.style.opacity=1;setPos(e,ENT[0]+i*30-30,ENT[1]-40);},i*160+20);
+    setTimeout(function(){e.style.opacity=0;setPos(e,ENT[0]+i*30-30,ENT[1]);},i*160+durMs+350);
+    setTimeout(function(){e.remove();},i*160+2*durMs+1000);})(i);
+  }
+}
+function setDesk(i,frac){
+  var D=desks[i];
+  if(frac===null){if(D.occ){D.occ=false;D.d.style.borderBottomColor='';D.bar.style.width='0';}return;}
+  var c='hsl('+Math.round(frac*125)+' 75% 45%)';
+  if(!D.occ){D.occ=true;D.d.classList.remove('pop');void D.d.offsetWidth;D.d.classList.add('pop');}
+  D.d.style.borderBottomColor=c;D.bar.style.width=(frac*100)+'%';D.bar.style.background=c;
+}
+var chips=new Map(),qb=$('.q-body');
+function renderQueue(q,animate){
+  var live=new Set(),MAX=14;
+  q.forEach(function(a,i){if(i>=MAX)return;live.add(a[0]);
+    var c=chips.get(a[0]);
+    if(!c){var el=document.createElement('div');el.className='chip';el.style.setProperty('--c','hsl('+hue(a[0])+' 70% 65%)');
+      el.innerHTML='<div class="av">'+(a[0]+1)+'</div><span class="pb"><u></u></span>';c={el:el,u:el.querySelector('u')};chips.set(a[0],c);}
+    c.u.style.width=((1-a[1])*100)+'%';c.u.style.background='hsl('+Math.round((1-a[1])*120)+' 75% 50%)';
+    qb.appendChild(c.el);});
+  chips.forEach(function(c,id){if(!live.has(id)){c.el.remove();chips.delete(id);}});
+  var old=qb.querySelector('.q-empty');if(old)old.remove();
+  if(q.length===0){var d=document.createElement('div');d.className='q-empty';d.textContent='No one is waiting 🙂';qb.appendChild(d);}
+  else if(q.length>MAX){var m=document.createElement('div');m.className='q-empty';m.textContent='+'+(q.length-MAX)+' more';qb.appendChild(m);}
+}
+function renderEvents(kk){
+  var out=[];for(var i=EV.length-1;i>=0&&out.length<40;i--){if(EV[i].i<=kk)out.push(EV[i]);}
+  $('.ev-list').innerHTML=out.map(function(e){return '<div class="ev"><span class="tm">'+fmt(e.t)+'</span><span class="dot d-'+e.c+'"></span><span>'+e.x+'</span></div>';}).join('');
+}
+function render(kk,animate,prev){
+  var f=F[kk];
+  floor.style.setProperty('--dur',(animate?durMs:0)+'ms');
+  var live=new Set(),occ=new Array(SEATS).fill(null);
+  f.s.forEach(function(a){live.add(a[0]);occ[a[1]]=a[2];var p=seatXY(a[1]);place(a[0],p[0]+DW/2-13,p[1]-27,animate);});
+  Array.from(students.entries()).forEach(function(en){if(!live.has(en[0]))leave(en[0],en[1],animate);});
+  for(var i=0;i<SEATS;i++)setDesk(i,occ[i]);
+  renderQueue(f.q,animate);renderEvents(kk);
+  if(animate&&prev>=0){var r=0;for(var j=prev+1;j<=kk;j++)r+=F[j].rej;if(r>0)ghost(r);}
+  $('.v-clk').textContent=fmt(f.t);
+  $('.v-occ').textContent=f.o+'/'+SEATS;$('.c-occ').classList.toggle('full',f.o>=SEATS);$('.l-occ').textContent=f.o>=SEATS?'Library full':'Occupied seats';
+  $('.v-arr').textContent=f.a;$('.v-wait').textContent=f.q.length;$('.v-srv').textContent=f.v;$('.v-lost').textContent=f.l;
+  $('.v-util').textContent=Math.round(f.o/SEATS*100)+'%';
+  $('.prog i').style.width=(kk/Math.max(1,n-1)*100)+'%';$('.scrub').value=kk;
+}
+function interval(){return 1000/parseFloat($('.fps').value);}
+function delta(){return Math.max(1,Math.round(parseInt($('.per').value)/step));}
+function clearAll(){students.forEach(function(s){s.e.remove();});students.clear();}
+function stop(){playing=false;clearInterval(timer);$('.play').textContent=(k>=n-1)?'↻ Replay':'▶ Play';}
+function tick(){if(k>=n-1){stop();return;}var prev=k;k=Math.min(n-1,k+delta());durMs=Math.max(150,Math.min(650,interval()*1.15));render(k,true,prev);if(k>=n-1)stop();}
+function start(){if(k>=n-1){k=0;clearAll();render(0,false,-1);}playing=true;$('.play').textContent='⏸ Pause';clearInterval(timer);timer=setInterval(tick,interval());}
+$('.play').onclick=function(){playing?stop():start();};
+$('.restart').onclick=function(){k=0;clearAll();render(0,false,-1);start();};
+$('.scrub').max=n-1;
+$('.scrub').oninput=function(){k=parseInt(this.value);render(k,false,-1);if(playing&&k>=n-1)stop();};
+$('.fps').oninput=function(){if(playing){clearInterval(timer);timer=setInterval(tick,interval());}};
+function doFit(){var w=viewport.clientWidth;var s=w>50?Math.min(1,w/FW):1;fit.style.transform='scale('+s+')';viewport.style.height=(FH*s)+'px';root.style.setProperty('--evh',(FH*s+10)+'px');}
+if(window.ResizeObserver)new ResizeObserver(doFit).observe(viewport);
+window.addEventListener('resize',doFit);doFit();
+durMs=Math.max(150,Math.min(650,interval()*1.15));
+render(0,true,-1);start();
+})();
+</script>
+</div>"""
+
+
+def build_hall_html(frames, seats, label="Moderate Exam Season", start_hour=10):
+    """Study-hall view: wooden floor with desks, live events log, waiting-queue bar, animated students."""
+    slim = [{"t": f["t"], "s": f["s"], "q": f["q"], "rej": f["rej"], "a": f["arrivals"],
+             "v": f["served"], "l": f["lost"], "o": f["occupied"]} for f in frames]
+    return (HALL_HTML.replace("__DATA__", json.dumps(slim, separators=(",", ":")))
+                     .replace("__SEATS__", str(int(seats)))
+                     .replace("__START__", str(int(start_hour * 60)))
+                     .replace("__LABEL__", label))
+
+
+def hall_height(seats, cols=6):
+    return 72 + math.ceil(seats / cols) * 60 + 34 + 430
+
+
 def plot_band(ax, curves, label, step=TIME_STEP):
     """Mean occupancy with 5th-95th percentile band."""
     x = np.arange(curves.shape[1]) * step / 60
@@ -480,12 +699,18 @@ with tab0:
     model = st.radio("Model", ["ABM (students queue, then give up)", "Monte Carlo (turned away if full)"], horizontal=True)
     pat = patience if model.startswith("ABM") else 0
     frames = cached_frames(lam, dur, seats, hours, pat, seed)
-    page = "<meta charset='utf-8'><style>body{margin:0}</style>" + build_scene_html(frames, seats)
+    view = st.radio("View", ["Study hall", "Minimal"], horizontal=True)
+    if view == "Study hall":
+        label = f"{scen} Exam Season" if scen != "Custom" else "Custom scenario"
+        body, h = build_hall_html(frames, seats, label), hall_height(seats)
+    else:
+        body, h = build_scene_html(frames, seats), scene_height(seats)
+    page = "<meta charset='utf-8'><style>body{margin:0}</style>" + body
     if hasattr(st, "iframe"):                       # newer Streamlit
-        st.iframe(page, height=scene_height(seats))
+        st.iframe(page, height=h)
     else:                                           # older Streamlit
         import streamlit.components.v1 as components
-        components.html(page, height=scene_height(seats), scrolling=False)
+        components.html(page, height=h, scrolling=False)
     st.caption("The animation restarts whenever you change a setting. Change the random seed for a different run.")
 
 if "res" not in st.session_state:
