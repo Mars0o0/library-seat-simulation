@@ -142,6 +142,45 @@ def run_abm(lam, dur, seats=SEATS, hours=SIMULATION_HOURS, step=TIME_STEP,
     return m, occupancy
 
 
+def run_abm_frames(lam, dur, seats=SEATS, hours=SIMULATION_HOURS, step=TIME_STEP,
+                   max_patience=15, seed=SEED):
+    """Run the ABM once and record every time step (who sits where, who waits) so it can be replayed."""
+    rng = np.random.default_rng(seed)
+    lib = Library(seats)
+    students, seat_of, free = [], {}, list(range(seats))
+    served = lost = 0
+    frames = []
+    for i in range(int(hours * 60 / step)):
+        t = i * step
+        lib.release_finished(t)
+        active = {s.id for s in lib.occupied}
+        for sid in [k for k in seat_of if k not in active]:
+            free.append(seat_of.pop(sid))                     # seat becomes free
+        for _ in range(rng.poisson(lam / 60 * step)):
+            s = Student(len(students), t, rng.triangular(*dur), rng.uniform(0, max_patience))
+            students.append(s)
+            lib.queue.append(s)
+        q_before = len(lib.queue)
+        lib.seat_students(t)
+        served += q_before - len(lib.queue)
+        free.sort()
+        for s in lib.occupied:
+            if s.id not in seat_of:
+                seat_of[s.id] = free.pop(0)                   # student picks lowest free seat
+        q_before = len(lib.queue)
+        lib.drop_impatient(t)
+        lost += q_before - len(lib.queue)
+        slots = [None] * seats
+        for s in lib.occupied:
+            slots[seat_of[s.id]] = max(0.0, (s.leave_at - t) / s.duration)   # fraction of study time left
+        frames.append({
+            "t": t, "seats": slots,
+            "queue": [min(1.0, (t - s.arrival) / s.patience) if s.patience > 0 else 1.0 for s in lib.queue],
+            "arrivals": len(students), "served": served, "lost": lost, "occupied": len(lib.occupied),
+        })
+    return frames
+
+
 def plot_band(ax, curves, label, step=TIME_STEP):
     """Mean occupancy with 5th-95th percentile band."""
     x = np.arange(curves.shape[1]) * step / 60
@@ -150,6 +189,7 @@ def plot_band(ax, curves, label, step=TIME_STEP):
 
 
 # ================= STREAMLIT UI =================
+import time
 import streamlit as st
 
 st.set_page_config(page_title="Library Seat Simulation", page_icon="📚", layout="wide")
@@ -162,6 +202,43 @@ def cached_many(model_name, lam, dur, n_runs, seed, seats, hours, patience):
     if model_name == "Monte Carlo":
         return run_many(simulate_once, lam, dur, n_runs, seed, seats=seats, hours=hours)
     return run_many(run_abm, lam, dur, n_runs, seed, seats=seats, hours=hours, max_patience=patience)
+
+
+@st.cache_data(show_spinner=False)
+def cached_frames(lam, dur, seats, hours, patience, seed):
+    return run_abm_frames(lam, dur, seats=seats, hours=hours, max_patience=patience, seed=seed)
+
+
+def render_frame(frames, k, seats, cols=10):
+    """One frame of the live view as HTML: seat grid, waiting line, counters, occupancy sparkline."""
+    f = frames[k]
+    hh, mm = divmod(int(f["t"]), 60)
+    box = "width:44px;height:44px;border-radius:8px;"
+    cells = []
+    for r in f["seats"]:
+        if r is None:
+            cells.append(f'<div style="{box}background:rgba(128,128,128,0.25)"></div>')
+        else:
+            col = "#2ecc71" if r > 0.5 else "#f39c12" if r > 0.2 else "#e74c3c"
+            cells.append(f'<div style="{box}background:{col};display:flex;align-items:center;justify-content:center;font-size:22px">🧑‍🎓</div>')
+    grid = f'<div style="display:grid;grid-template-columns:repeat({cols},44px);gap:6px">{"".join(cells)}</div>'
+    q = f["queue"]
+    people = "".join(f'<span style="font-size:22px;opacity:{1 - 0.6 * w:.2f}">🚶</span>' for w in q[:20])
+    more = f' <b>+{len(q) - 20}</b>' if len(q) > 20 else ""
+    queue = f'<div style="min-height:34px;margin-top:10px">{people}{more}</div>'
+    stat = lambda label, val: (f'<div style="flex:1;padding:8px 12px;border-radius:8px;background:rgba(128,128,128,0.15)">'
+                               f'<div style="font-size:12px;opacity:0.7">{label}</div><div style="font-size:22px;font-weight:600">{val}</div></div>')
+    stats = ('<div style="display:flex;gap:8px;margin:12px 0">'
+             + stat("Time", f"{hh}:{mm:02d}") + stat("Seated", f'{f["occupied"]}/{seats}')
+             + stat("Waiting", len(q)) + stat("Arrived", f["arrivals"]) + stat("Left w/o seat", f["lost"]) + "</div>")
+    n = len(frames)
+    stride = max(1, n // 200)
+    pts = " ".join(f'{i * 440 / (n - 1):.1f},{58 - frames[i]["occupied"] / seats * 54:.1f}' for i in range(0, k + 1, stride))
+    spark = (f'<svg width="440" height="60" style="margin-top:6px"><line x1="0" y1="4" x2="440" y2="4" stroke="#e74c3c" stroke-dasharray="4"/>'
+             f'<polyline points="{pts}" fill="none" stroke="#3498db" stroke-width="2"/></svg>'
+             f'<div style="font-size:12px;opacity:0.7">Occupancy so far (red line = capacity)</div>')
+    legend = '<div style="font-size:12px;opacity:0.7;margin-bottom:8px">🟩 just sat down &nbsp; 🟧 halfway &nbsp; 🟥 leaving soon &nbsp; ⬜ empty &nbsp; 🚶 waiting (fades as patience runs out)</div>'
+    return legend + grid + queue + stats + spark
 
 
 with st.sidebar:
@@ -201,8 +278,30 @@ if run:
                              "Time full %": df["pct_time_full"].mean()})
         st.session_state["scenarios"] = pd.DataFrame(rows).round(2)
 
+tab0, tab1, tab2, tab3, tab4 = st.tabs(["🎬 Live simulation", "Monte Carlo", "Agent-Based Model", "MC vs ABM", "Scenario analysis"])
+
+with tab0:
+    model = st.radio("Model", ["ABM (students queue, then give up)", "Monte Carlo (turned away if full)"], horizontal=True)
+    pat = patience if model.startswith("ABM") else 0
+    frames = cached_frames(lam, dur, seats, hours, pat, seed)
+    c1, c2 = st.columns(2)
+    per_frame = c1.select_slider("Simulated minutes per frame", [1, 2, 5, 10], value=5)
+    delay = c2.slider("Delay per frame (sec)", 0.0, 0.5, 0.05, 0.01)
+    play = st.button("▶ Play live simulation", type="primary")
+    view = st.empty()
+    if play:
+        for k in range(0, len(frames), per_frame):
+            view.markdown(render_frame(frames, k, seats), unsafe_allow_html=True)
+            time.sleep(delay)
+        view.markdown(render_frame(frames, len(frames) - 1, seats), unsafe_allow_html=True)
+    else:
+        k = st.slider("Jump to minute", 0, len(frames) - 1, 0)
+        view.markdown(render_frame(frames, k, seats), unsafe_allow_html=True)
+
 if "res" not in st.session_state:
-    st.info("Set your parameters in the sidebar and click **Run simulation**.")
+    for t_ in (tab1, tab2, tab3, tab4):
+        with t_:
+            st.info("Click **Run simulation** in the sidebar to see the results.")
     st.stop()
 
 res = st.session_state["res"]
@@ -210,7 +309,6 @@ mc_df, mc_cur = res["mc"]
 abm_df, abm_cur = res["abm"]
 cap = res["seats"]
 
-tab1, tab2, tab3, tab4 = st.tabs(["Monte Carlo", "Agent-Based Model", "MC vs ABM", "Scenario analysis"])
 
 with tab1:
     c = st.columns(4)
