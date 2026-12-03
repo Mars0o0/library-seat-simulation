@@ -431,12 +431,14 @@ HALL_HTML = r"""<div class="lh">
 .lh .fit{transform-origin:0 0;position:relative}
 .lh .persp{perspective:1000px;position:relative}
 .lh .floor{position:absolute;left:0;top:0;transform:rotateX(14deg);transform-origin:50% 100%;border-radius:8px;overflow:visible;
-background:repeating-linear-gradient(90deg,rgba(0,0,0,.07) 0 2px,transparent 2px 70px),linear-gradient(180deg,#d9a566,#c58b4e);box-shadow:0 14px 30px rgba(0,0,0,.25);--dur:500ms}
-.lh .shelf{position:absolute;left:0;right:0;top:0;height:40px;background:#3f2a1b;border-radius:8px 8px 0 0;display:flex;align-items:flex-end;gap:3px;padding:0 10px 5px;overflow:hidden}
-.lh .shelf i{display:block;width:12px;border-radius:2px 2px 0 0}
-.lh .desk{position:absolute;width:96px;height:30px;background:#fff;border-radius:8px;box-shadow:0 3px 6px rgba(0,0,0,.25);z-index:6;border-bottom:3px solid #cbd5e1;transition:border-color .4s}
-.lh .desk .lbl{position:absolute;left:0;right:0;top:3px;text-align:center;font-size:9.5px;font-weight:700;color:#64748b}
-.lh .desk .tb{position:absolute;left:8px;right:8px;bottom:4px;height:4px;border-radius:2px;background:#e2e8f0;overflow:hidden}
+background:repeating-linear-gradient(0deg,rgba(0,0,0,.05) 0 1px,transparent 1px 64px),repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 1px,transparent 1px 90px),linear-gradient(180deg,#f8fafc,#e2e8f0);box-shadow:0 14px 30px rgba(0,0,0,.25);--dur:500ms}
+.lh .shelf{position:absolute;left:0;right:0;top:0;height:56px;background:#c9a574;border-radius:8px 8px 0 0;overflow:hidden}
+.lh .plants{height:8px;background:linear-gradient(90deg,#4ade80,#22c55e,#4ade80,#16a34a)}
+.lh .srow{display:flex;align-items:flex-end;gap:2px;height:21px;padding:0 8px;background:#efdcb8;border-bottom:3px solid #b08a58}
+.lh .srow i{display:block;width:10px;border-radius:1px 1px 0 0}
+.lh .desk{position:absolute;width:96px;height:30px;background:linear-gradient(180deg,#b3e0f7,#86c9ee);border-radius:15px;box-shadow:0 4px 8px rgba(30,90,125,.3);z-index:6;border-bottom:3px solid #6fb4de;transition:border-color .4s}
+.lh .desk .lbl{position:absolute;left:0;right:0;top:3px;text-align:center;font-size:9.5px;font-weight:700;color:#1e5a7d}
+.lh .desk .tb{position:absolute;left:12px;right:12px;bottom:4px;height:4px;border-radius:2px;background:rgba(255,255,255,.7);overflow:hidden}
 .lh .desk .tb i{display:block;height:100%;width:0;transition:width .4s linear}
 .lh .desk.pop{animation:pop .45s ease-out}
 @keyframes pop{0%{transform:scale(.92)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
@@ -495,7 +497,7 @@ background:repeating-linear-gradient(90deg,rgba(0,0,0,.07) 0 2px,transparent 2px
 var root=document.currentScript.parentElement;
 function $(s){return root.querySelector(s);}
 var F=__DATA__, SEATS=__SEATS__, START=__START__, n=F.length;
-var COLS=6,DW=96,PX=112,PY=60,FW=720,rows=Math.ceil(SEATS/COLS),X0=Math.round((FW-((COLS-1)*PX+DW))/2),Y0=72,FH=Y0+rows*PY+34;
+var COLS=6,DW=96,PX=112,PY=60,FW=720,rows=Math.ceil(SEATS/COLS),X0=Math.round((FW-((COLS-1)*PX+DW))/2),Y0=84,FH=Y0+rows*PY+34;
 var ENT=[FW/2-13,FH-30], step=n>1?(F[1].t-F[0].t):1;
 var fit=$('.fit'),floor=$('.floor'),viewport=$('.viewport'),persp=$('.persp');
 fit.style.width=FW+'px';fit.style.height=FH+'px';persp.style.width=FW+'px';persp.style.height=FH+'px';floor.style.width=FW+'px';floor.style.height=FH+'px';
@@ -503,7 +505,8 @@ var durMs=500,k=0,playing=false,timer=null;
 function mk(cls,css,html){var d=document.createElement('div');d.className=cls;for(var p in css)d.style[p]=css[p];if(html)d.innerHTML=html;floor.appendChild(d);return d;}
 function seatXY(i){return [X0+(i%COLS)*PX, Y0+Math.floor(i/COLS)*PY];}
 var shelf=mk('shelf',{}),cols=['#ef4444','#3b82f6','#f59e0b','#10b981','#a855f7','#ec4899','#14b8a6','#f97316'],sh='';
-for(var b=0;b<58;b++){sh+='<i style="height:'+(16+(b*7)%20)+'px;background:'+cols[(b*5)%cols.length]+'"></i>';}
+sh='<div class="plants"></div>';
+for(var r2=0;r2<2;r2++){sh+='<div class="srow">';for(var b=0;b<62;b++){sh+='<i style="height:'+(11+((b+r2*3)*7)%9)+'px;background:'+cols[((b+r2*2)*5)%cols.length]+'"></i>';}sh+='</div>';}
 shelf.innerHTML=sh;
 mk('mat',{},'ENTRANCE');
 var desks=[];
@@ -626,7 +629,7 @@ def build_hall_html(frames, seats, label="Moderate Exam Season", start_hour=10):
 
 
 def hall_height(seats, cols=6):
-    return 72 + math.ceil(seats / cols) * 60 + 34 + 430
+    return 84 + math.ceil(seats / cols) * 60 + 34 + 430
 
 
 def plot_band(ax, curves, label, step=TIME_STEP):
